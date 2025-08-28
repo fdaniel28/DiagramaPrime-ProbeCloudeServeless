@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ataque Prime+Probe en Cloud Serverless</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+        
+        .title {
+            text-align: center;
+            color: #2d3748;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 15px;
+        }
+        
+        .phase {
+            margin: 40px 0;
+            padding: 25px;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .phase::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 5px;
+        }
+        
+        .phase-1 {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+        .phase-1::before { background: #ff6b6b; }
+        
+        .phase-2 {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+        }
+        .phase-2::before { background: #4ecdc4; }
+        
+        .phase-3 {
+            background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%);
+        }
+        .phase-3::before { background: #95e1d3; }
+        
+        .phase-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .phase-number {
+            background: #667eea;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+        
+        .server-diagram {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            gap: 30px;
+        }
+        
+        .server {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            min-width: 200px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .server-title {
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        .cache {
+            background: linear-gradient(135deg, #74b9ff, #6c5ce7);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .function {
+            background: #48bb78;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin: 5px;
+            font-size: 11px;
+            display: inline-block;
+        }
+        
+        .attacker {
+            background: #e53e3e;
+        }
+        
+        .victim {
+            background: #3182ce;
+        }
+        
+        .arrow {
+            font-size: 24px;
+            color: #667eea;
+            align-self: center;
+        }
+        
+        .cache-line {
+            background: rgba(255,255,255,0.3);
+            margin: 3px 0;
+            padding: 4px;
+            border-radius: 3px;
+            font-size: 10px;
+        }
+        
+        .filled {
+            background: #ff6b6b;
+        }
+        
+        .accessed {
+            background: #4ecdc4;
+        }
+        
+        .measured {
+            background: #95e1d3;
+        }
+        
+        .timeline {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .time-step {
+            text-align: center;
+            flex: 1;
+        }
+        
+        .time-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .time-action {
+            font-size: 11px;
+            padding: 5px 8px;
+            border-radius: 4px;
+            color: white;
+        }
+        
+        .description {
+            color: #4a5568;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        
+        .risk-box {
+            background: linear-gradient(135deg, #feb2b2, #fbb6ce);
+            border-left: 4px solid #e53e3e;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 6px;
+        }
+        
+        .risk-title {
+            font-weight: bold;
+            color: #742a2a;
+            margin-bottom: 8px;
+        }
+        
+        .info-leaked {
+            background: #fed7d7;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+        
+        .info-item {
+            color: #742a2a;
+            font-size: 12px;
+            margin: 2px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">
+            🎯 Ataque Prime+Probe en Google Cloud Run
+        </div>
+        
+        <!-- FASE 1: PRIME -->
+        <div class="phase phase-1">
+            <div class="phase-title">
+                <span class="phase-number">1</span>
+                PRIME - Llenar el Caché
+            </div>
+            <div class="description">
+                El atacante llena líneas específicas del Last-Level Cache (LLC) con sus propios datos.
+            </div>
+            
+            <div class="server-diagram">
+                <div class="server">
+                    <div class="server-title">🖥️ Servidor Físico Cloud</div>
+                    <div class="function attacker">Función Atacante</div>
+                    <div class="function victim">Función Víctima</div>
+                    
+                    <div class="cache">
+                        <strong>LLC (Caché L3 Compartido)</strong>
+                        <div class="cache-line filled">Línea 1: Datos Atacante</div>
+                        <div class="cache-line filled">Línea 2: Datos Atacante</div>
+                        <div class="cache-line filled">Línea 3: Datos Atacante</div>
+                        <div class="cache-line">Línea 4: Vacía</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="timeline">
+                <div class="time-step">
+                    <div class="time-label">T0</div>
+                    <div class="time-action" style="background: #ff6b6b;">Atacante accede a memoria</div>
+                </div>
+                <div class="time-step">
+                    <div class="time-label">T1</div>
+                    <div class="time-action" style="background: #ff6b6b;">Caché se llena con datos atacante</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- FASE 2: WAIT & VICTIM ACCESS -->
+        <div class="phase phase-2">
+            <div class="phase-title">
+                <span class="phase-number">2</span>
+                WAIT - Acceso de la Víctima
+            </div>
+            <div class="description">
+                La función víctima se ejecuta y accede a memoria, desplazando datos del caché compartido.
+            </div>
+            
+            <div class="server-diagram">
+                <div class="server">
+                    <div class="server-title">🖥️ Servidor Físico Cloud</div>
+                    <div class="function attacker">Función Atacante (ESPERANDO)</div>
+                    <div class="function victim">Función Víctima (ACTIVA)</div>
+                    
+                    <div class="cache">
+                        <strong>LLC (Caché L3 Compartido)</strong>
+                        <div class="cache-line">Línea 1: Desplazada</div>
+                        <div class="cache-line accessed">Línea 2: Datos Víctima</div>
+                        <div class="cache-line accessed">Línea 3: Datos Víctima</div>
+                        <div class="cache-line">Línea 4: Vacía</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="timeline">
+                <div class="time-step">
+                    <div class="time-label">T2</div>
+                    <div class="time-action" style="background: #4ecdc4;">Víctima ejecuta operación</div>
+                </div>
+                <div class="time-step">
+                    <div class="time-label">T3</div>
+                    <div class="time-action" style="background: #4ecdc4;">Cache miss/hit patterns</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- FASE 3: PROBE -->
+        <div class="phase phase-3">
+            <div class="phase-title">
+                <span class="phase-number">3</span>
+                PROBE - Medir Tiempos
+            </div>
+            <div class="description">
+                El atacante mide los tiempos de acceso para inferir qué líneas fueron utilizadas por la víctima.
+            </div>
+            
+            <div class="server-diagram">
+                <div class="server">
+                    <div class="server-title">🖥️ Servidor Físico Cloud</div>
+                    <div class="function attacker">Función Atacante (MIDIENDO)</div>
+                    <div class="function victim">Función Víctima</div>
+                    
+                    <div class="cache">
+                        <strong>LLC (Caché L3 Compartido)</strong>
+                        <div class="cache-line measured">⏱️ Tiempo ALTO → Fue desplazada</div>
+                        <div class="cache-line measured">⏱️ Tiempo BAJO → Sigue en caché</div>
+                        <div class="cache-line measured">⏱️ Tiempo ALTO → Fue usada por víctima</div>
+                        <div class="cache-line">Línea 4: No medida</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="timeline">
+                <div class="time-step">
+                    <div class="time-label">T4</div>
+                    <div class="time-action" style="background: #95e1d3;">Atacante re-accede datos</div>
+                </div>
+                <div class="time-step">
+                    <div class="time-label">T5</div>
+                    <div class="time-action" style="background: #95e1d3;">Análisis de latencias</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- INFORMACIÓN FILTRADA -->
+        <div class="risk-box">
+            <div class="risk-title">🚨 INFORMACIÓN COMPROMETIDA</div>
+            <div class="description">
+                Basándose en los patrones de acceso al caché, el atacante puede inferir:
+            </div>
+            
+            <div class="info-leaked">
+                <div class="info-item">🔐 Patrones criptográficos (AES, RSA)</div>
+                <div class="info-item">📊 Uso de algoritmos específicos</div>
+                <div class="info-item">🔄 Flujos de procesamiento de datos</div>
+                <div class="info-item">📱 APIs y bibliotecas utilizadas</div>
+                <div class="info-item">⚡ Comportamiento temporal de aplicaciones</div>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px; color: #666; font-size: 12px;">
+            <strong>Entorno:</strong> Google Cloud Run (Function-as-a-Service) | 
+            <strong>Vector:</strong> Last-Level Cache (LLC) Compartido | 
+            <strong>Impacto:</strong> Filtración de datos entre tenants
+        </div>
+    </div>
+</body>
+</html>
